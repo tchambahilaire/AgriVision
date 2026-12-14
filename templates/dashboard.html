@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌾 AgriVision - Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='images/logo.jpg') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background: #F1F8E9; font-family: 'Segoe UI', sans-serif; padding-bottom: 30px; }
+        .navbar-custom { background: linear-gradient(135deg, #1B5E20 0%, #2E7D32 100%); color: white; padding: 15px 0; margin-bottom: 30px; }
+        .navbar-logo { width: 45px; height: 45px; border-radius: 50%; object-fit: cover; border: 2px solid #FF8F00; margin-right: 12px; }
+        .card { border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); margin-bottom: 25px; border: none; }
+        .card-header { padding: 15px 20px; font-weight: bold; font-size: 1.1rem; }
+        .bg-module1 { background: #2E7D32; color: white; }
+        .bg-module2 { background: #4CAF50; color: white; }
+        .bg-module3 { background: #FF8F00; color: white; }
+        .bg-module4 { background: #1565C0; color: white; }
+        .bg-module5 { background: #6A1B9A; color: white; }
+        .stat-box { background: #F1F8E9; padding: 20px; border-radius: 10px; border-left: 5px solid #2E7D32; }
+        img { max-width: 100%; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.1); }
+        .equation-box { background: #E8F5E9; padding: 15px; border-radius: 8px; font-family: monospace; }
+        .rec-card { border-radius: 10px; padding: 15px; margin-bottom: 10px; border: none; }
+        .region-card { transition: transform 0.2s; cursor: pointer; }
+        .region-card:hover { transform: scale(1.02); }
+        .alert-notification { position: fixed; bottom: 20px; right: 20px; z-index: 1000; max-width: 350px; }
+        #page-loader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.7); z-index: 9999; display: flex; justify-content: center; align-items: center; transition: opacity 0.5s ease; }
+        .loader-content { text-align: center; color: white; }
+        
+        /* 🆕 Animation de transition */
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .container { animation: fadeIn 0.5s ease-in; }
+        
+        /* 🆕 Footer */
+        footer { margin-top: 0; }
+        footer a:hover { opacity: 1 !important; text-decoration: underline !important; }
+    </style>
+</head>
+<body>
+
+    <!-- Loader -->
+    <div id="page-loader">
+        <div class="loader-content">
+            <div class="spinner-border text-light" style="width: 4rem; height: 4rem;"></div>
+            <h4 class="mt-3">🌾 Analyse des données en cours...</h4>
+        </div>
+    </div>
+
+    <!-- Navigation avec TOUS les boutons -->
+    <div class="navbar-custom">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center">
+                    <img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="Logo" class="navbar-logo">
+                    <div>
+                        <h1 class="mb-0">AGRIVISION Dashboard</h1>
+                        <p class="mb-0 mt-1 opacity-90">Analyse et suivi des rendements agricoles</p>
+                    </div>
+                </div>
+                <div>
+                    <a href="/" class="btn btn-outline-light me-2"><i class="bi bi-plus-circle me-1"></i>Ajouter</a>
+                    <a href="/data" class="btn btn-outline-light me-2"><i class="bi bi-table me-1"></i>Données</a>
+                    <a href="/conseils" class="btn btn-outline-light me-2"><i class="bi bi-lightbulb me-1"></i>Conseils</a>
+                    <a href="/calendar" class="btn btn-outline-light me-2"><i class="bi bi-calendar3 me-1"></i>Calendrier</a>
+                    <a href="/interactive" class="btn btn-outline-light me-2"><i class="bi bi-graph-up me-1"></i>Interactif</a>
+                    <a href="/health" class="btn btn-outline-light me-2"><i class="bi bi-heart-pulse me-1"></i>Santé</a>
+                    <a href="/about" class="btn btn-outline-light me-2"><i class="bi bi-info-circle me-1"></i>À propos</a>
+                    <a href="/export" class="btn btn-light"><i class="bi bi-download me-1"></i>Export CSV</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container">
+        
+        {% if analysis is none %}
+            <div class="alert alert-warning text-center p-5">
+                <i class="bi bi-database-exclamation" style="font-size: 4rem;"></i>
+                <h3 class="mt-3">⚠️ Aucune donnée disponible</h3>
+                <p class="lead">La base de données est vide ou inaccessible.</p>
+                <a href="/" class="btn btn-success btn-lg me-2"><i class="bi bi-plus-circle me-2"></i>Ajouter des données</a>
+                <a href="/reset-demo" class="btn btn-outline-warning btn-lg"><i class="bi bi-arrow-repeat me-2"></i>Générer données démo</a>
+            </div>
+            
+        {% elif analysis.error == 'not_enough_data' %}
+            <div class="alert alert-warning text-center p-5">
+                <i class="bi bi-exclamation-triangle-fill" style="font-size: 4rem;"></i>
+                <h3 class="mt-3">⚠️ Données insuffisantes</h3>
+                <p class="lead">Vous avez <strong>{{ analysis.count }}</strong> parcelle(s). Minimum requis : <strong>10</strong> parcelles.</p>
+                <a href="/" class="btn btn-success btn-lg mt-3"><i class="bi bi-plus-circle me-2"></i>Ajouter des données</a>
+                <a href="/reset-demo" class="btn btn-outline-warning btn-lg mt-3 ms-2"><i class="bi bi-arrow-repeat me-2"></i>Générer données démo</a>
+            </div>
+            
+        {% elif analysis.error == 'analysis_failed' %}
+            <div class="alert alert-danger text-center p-5">
+                <i class="bi bi-exclamation-octagon-fill" style="font-size: 4rem;"></i>
+                <h3 class="mt-3">❌ Erreur d'analyse</h3>
+                <p class="lead">{{ analysis.message }}</p>
+                <p>Nombre de parcelles : <strong>{{ analysis.count }}</strong></p>
+                <a href="/dashboard" class="btn btn-primary mt-3"><i class="bi bi-arrow-clockwise me-2"></i>Réessayer</a>
+                <a href="/reset-demo" class="btn btn-outline-danger mt-3 ms-2"><i class="bi bi-arrow-repeat me-2"></i>Réinitialiser</a>
+            </div>
+            
+        {% else %}
+            
+            <!-- Alertes -->
+            <div id="alert-container" class="alert-notification"></div>
+            
+            <!-- Recommandations -->
+            <div class="card">
+                <div class="card-header bg-warning text-dark"><i class="bi bi-lightbulb-fill me-2"></i>Recommandations Intelligentes</div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for rec in analysis.recommendations %}
+                        <div class="col-md-6 mb-2">
+                            <div class="rec-card bg-light border-{{ rec.color }} border-start border-4">
+                                <h6>
+                                    {% if rec.icon == '💧' %}<i class="bi bi-droplet me-2"></i>
+                                    {% elif rec.icon == '✅' %}<i class="bi bi-check-circle me-2"></i>
+                                    {% elif rec.icon == '🧪' %}<i class="bi bi-cpu me-2"></i>
+                                    {% elif rec.icon == '⚠️' %}<i class="bi bi-exclamation-triangle me-2"></i>
+                                    {% elif rec.icon == '🏆' %}<i class="bi bi-trophy me-2"></i>
+                                    {% else %}<i class="bi bi-info-circle me-2"></i>{% endif %}
+                                    {{ rec.title }}
+                                </h6>
+                                <p class="mb-0 small">{{ rec.desc }}</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Stats rapides -->
+            <div class="alert alert-success">
+                <div class="row text-center">
+                    <div class="col-md-3"><i class="bi bi-database"></i> <strong>{{ analysis.count }}</strong> parcelles</div>
+                    <div class="col-md-3"><i class="bi bi-flower1"></i> <strong>{{ analysis.cultures|length }}</strong> cultures</div>
+                    <div class="col-md-3"><i class="bi bi-geo-alt"></i> <strong>{{ analysis.regions|length }}</strong> régions</div>
+                    <div class="col-md-3"><i class="bi bi-bar-chart"></i> <strong>{{ analysis.pca_var }}%</strong> variance ACP</div>
+                </div>
+            </div>
+
+            <!-- 🆕 INDICATEURS AGRICULTEUR / FINANCE -->
+            {% if analysis.finance %}
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="card"><div class="card-body stat-box text-center">
+                        <div class="text-muted small">Revenu total estimé</div>
+                        <h4 class="mb-0 text-success">{{ "{:,.0f}".format(analysis.finance.total_revenu) }} <small style="font-size:0.6em;">FCFA</small></h4>
+                    </div></div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card"><div class="card-body stat-box text-center">
+                        <div class="text-muted small">Production totale</div>
+                        <h4 class="mb-0">{{ "{:,.0f}".format(analysis.finance.total_production_kg) }} <small style="font-size:0.6em;">kg</small></h4>
+                    </div></div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card"><div class="card-body stat-box text-center">
+                        <div class="text-muted small">Rendement moyen</div>
+                        <h4 class="mb-0">{{ analysis.finance.avg_rendement }} <small style="font-size:0.6em;">t/ha</small></h4>
+                    </div></div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card"><div class="card-body stat-box text-center">
+                        <div class="text-muted small">Meilleure région</div>
+                        <h4 class="mb-0 text-primary" style="font-size:1.2rem;">{{ analysis.finance.best_region }}</h4>
+                        <div class="small text-muted">{{ analysis.finance.low_count }} parcelle(s) à risque</div>
+                    </div></div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- 🆕 ACTIONS PRIORITAIRES POUR L'AGRICULTEUR -->
+            {% if analysis.top_actions %}
+            <div class="card">
+                <div class="card-header" style="background:#2E7D32;color:white;">
+                    <i class="bi bi-check2-square me-2"></i>Plan d'action prioritaire (pour améliorer le rendement)
+                </div>
+                <div class="card-body">
+                    <ul class="mb-0">
+                        {% for action in analysis.top_actions %}
+                        <li class="mb-2">{{ action }}</li>
+                        {% endfor %}
+                    </ul>
+                    <div class="mt-3">
+                        <a href="/conseils" class="btn btn-success btn-sm"><i class="bi bi-lightbulb me-1"></i>Voir les conseils par culture</a>
+                        <a href="/calendar" class="btn btn-outline-success btn-sm"><i class="bi bi-calendar3 me-1"></i>Voir le calendrier cultural</a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- 🆕 GRAPHIQUE CAMEMBERT DES CULTURES -->
+            <div class="card">
+                <div class="card-header" style="background: #D84315; color: white;">
+                    <i class="bi bi-pie-chart-fill me-2"></i>Répartition des cultures
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <canvas id="pieChart" height="250"></canvas>
+                        </div>
+                        <div class="col-md-6">
+                            <div id="pie-legend"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Comparaison des cultures -->
+            <div class="card">
+                <div class="card-header" style="background: #E65100; color: white;">
+                    <i class="bi bi-bar-chart-fill me-2"></i>Comparaison des rendements par culture
+                </div>
+                <div class="card-body"><div id="culture-compare"></div></div>
+            </div>
+            
+            <!-- Carte des régions -->
+            <div class="card">
+                <div class="card-header" style="background: #1565C0; color: white;">
+                    <i class="bi bi-map-fill me-2"></i>Rendement moyen par région
+                </div>
+                <div class="card-body"><div id="region-stats" class="row"></div></div>
+            </div>
+            
+            <!-- Évolution temporelle -->
+            <div class="card">
+                <div class="card-header" style="background: #6A1B9A; color: white;">
+                    <i class="bi bi-calendar-week me-2"></i>Évolution du rendement moyen
+                </div>
+                <div class="card-body"><canvas id="trendChart" height="100"></canvas></div>
+            </div>
+            
+            <!-- Statistiques descriptives -->
+            <div class="card">
+                <div class="card-header bg-secondary text-white"><i class="bi bi-table me-2"></i>Statistiques Descriptives</div>
+                <div class="card-body">{{ analysis.desc|safe }}</div>
+            </div>
+            
+            <!-- Modules 1 et 2 -->
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header bg-module1"><i class="bi bi-graph-up me-2"></i>Module 1 : Régression Simple</div>
+                        <div class="card-body text-center">
+                            {% if analysis.reg_simple_plot %}
+                            <img src="data:image/png;base64,{{ analysis.reg_simple_plot }}" class="img-fluid" loading="lazy">
+                            {% endif %}
+                            <div class="equation-box mt-3">{{ analysis.reg_simple_eq }}</div>
+                            <p class="mt-2"><strong>R² = {{ analysis.reg_simple_r2 }}</strong></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header bg-module2"><i class="bi bi-graph-up-arrow me-2"></i>Module 2 : Régression Multiple</div>
+                        <div class="card-body text-center">
+                            {% if analysis.reg_multi_plot %}
+                            <img src="data:image/png;base64,{{ analysis.reg_multi_plot }}" class="img-fluid" loading="lazy">
+                            {% endif %}
+                            <div class="equation-box mt-3">{{ analysis.reg_multi_eq }}</div>
+                            <p class="mt-2"><strong>R² = {{ analysis.reg_multi_r2 }}</strong></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Module 3 : ACP -->
+            <div class="card">
+                <div class="card-header bg-module3"><i class="bi bi-diagram-3 me-2"></i>Module 3 : ACP</div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            {% if analysis.pca_plot %}
+                            <img src="data:image/png;base64,{{ analysis.pca_plot }}" class="img-fluid" loading="lazy">
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4"><div class="stat-box text-center"><h5>Variance expliquée</h5><h2>{{ analysis.pca_var }}%</h2></div></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Module 4 : Classification -->
+            <div class="card">
+                <div class="card-header bg-module4"><i class="bi bi-tags-fill me-2"></i>Module 4 : Classification Supervisée</div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-6"><div class="stat-box"><h5>Régression Logistique</h5><h2>{{ analysis.class_sup_log_acc }}%</h2></div></div>
+                        <div class="col-md-6"><div class="stat-box"><h5>KNN (k=3)</h5><h2>{{ analysis.class_sup_knn_acc }}%</h2></div></div>
+                    </div>
+                    <p class="text-center mt-3">
+                        {% for label in analysis.classes_labels %}
+                        <span class="badge bg-{{ 'danger' if label == 'Faible' else 'warning' if label == 'Moyenne' else 'success' }} me-2">{{ label }}</span>
+                        {% endfor %}
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Module 5 : Clustering -->
+            <div class="card">
+                <div class="card-header bg-module5"><i class="bi bi-pie-chart-fill me-2"></i>Module 5 : Clustering K-Means</div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-7">
+                            {% if analysis.clustering_plot %}
+                            <img src="data:image/png;base64,{{ analysis.clustering_plot }}" class="img-fluid" loading="lazy">
+                            {% endif %}
+                        </div>
+                        <div class="col-md-5">{{ analysis.cluster_table|safe }}</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Matrice de corrélation -->
+            <div class="card">
+                <div class="card-header bg-info text-white"><i class="bi bi-grid-3x3-gap-fill me-2"></i>Matrice de Corrélation</div>
+                <div class="card-body text-center">
+                    {% if analysis.corr_plot %}
+                    <img src="data:image/png;base64,{{ analysis.corr_plot }}" class="img-fluid" loading="lazy">
+                    {% endif %}
+                </div>
+            </div>
+            
+        {% endif %}
+    </div>
+    
+    <!-- 🆕 FOOTER COMPLET -->
+    <footer style="background: #1B5E20; color: white; padding: 30px 0; margin-top: 50px;">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4">
+                    <h5><img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="Logo" style="width: 30px; height: 30px; border-radius: 50%; margin-right: 8px;">AGRIVISION</h5>
+                    <p class="small opacity-75">Application d'analyse et de suivi des rendements agricoles.</p>
+                    <p class="small opacity-75">Plateforme d'intelligence agricole — 2026</p>
+                </div>
+                <div class="col-md-4">
+                    <h6>📊 Analyses</h6>
+                    <ul class="list-unstyled small">
+                        <li><a href="/dashboard" class="text-white opacity-75 text-decoration-none">Dashboard</a></li>
+                        <li><a href="/interactive" class="text-white opacity-75 text-decoration-none">Graphiques interactifs</a></li>
+                        <li><a href="/calendar" class="text-white opacity-75 text-decoration-none">Calendrier cultural</a></li>
+                        <li><a href="/conseils" class="text-white opacity-75 text-decoration-none">Conseils agriculteur</a></li>
+                        <li><a href="/data" class="text-white opacity-75 text-decoration-none">Données collectées</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h6>🔧 Outils</h6>
+                    <ul class="list-unstyled small">
+                        <li><a href="/" class="text-white opacity-75 text-decoration-none">Ajouter une parcelle</a></li>
+                        <li><a href="/export" class="text-white opacity-75 text-decoration-none">Export CSV</a></li>
+                        <li><a href="/backup" class="text-white opacity-75 text-decoration-none">Sauvegarde</a></li>
+                        <li><a href="/health" class="text-white opacity-75 text-decoration-none">Santé système</a></li>
+                        <li><a href="/about" class="text-white opacity-75 text-decoration-none">À propos</a></li>
+                    </ul>
+                </div>
+            </div>
+            <hr style="border-color: rgba(255,255,255,0.2);">
+            <div class="text-center small opacity-50">
+                © 2026 AgriVision — Plateforme d'intelligence agricole
+            </div>
+        </div>
+    </footer>
+    
+    <!-- Scripts -->
+    {% if analysis and not analysis.error %}
+    <script>
+        // 🆕 Camembert des cultures
+        fetch('/api/culture-stats')
+            .then(r => r.json())
+            .then(data => {
+                const stats = data.stats;
+                if (Object.keys(stats).length > 0) {
+                    const labels = Object.keys(stats);
+                    const values = Object.values(stats);
+                    const colors = ['#2E7D32', '#4CAF50', '#8BC34A', '#FF8F00', '#FFC107', '#E65100', '#1565C0'];
+                    
+                    new Chart(document.getElementById('pieChart'), {
+                        type: 'pie',
+                        data: {
+                            labels: labels,
+                            datasets: [{ data: values, backgroundColor: colors.slice(0, labels.length), borderWidth: 2, borderColor: 'white' }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: { legend: { display: true, position: 'right' } }
+                        }
+                    });
+                    
+                    const legendHtml = labels.map((label, i) => `
+                        <div class="d-flex align-items-center mb-2">
+                            <div style="width: 20px; height: 20px; background: ${colors[i]}; border-radius: 50%; margin-right: 10px;"></div>
+                            <span><strong>${label}</strong> : ${values[i]} t/ha</span>
+                        </div>
+                    `).join('');
+                    document.getElementById('pie-legend').innerHTML = legendHtml;
+                }
+            });
+        
+        // Comparaison des cultures (barres)
+        fetch('/api/culture-stats').then(r => r.json()).then(data => {
+            const stats = data.stats;
+            if (Object.keys(stats).length > 0) {
+                const html = Object.entries(stats).sort((a, b) => b[1] - a[1]).map(([culture, rendement]) => `
+                    <div class="d-flex align-items-center mb-2">
+                        <div style="width: 140px;"><strong>${culture}</strong></div>
+                        <div class="flex-grow-1"><div class="progress" style="height: 25px;"><div class="progress-bar bg-success" style="width: ${Math.min((rendement/25)*100, 100)}%">${rendement} t/ha</div></div></div>
+                    </div>
+                `).join('');
+                document.getElementById('culture-compare').innerHTML = html;
+            }
+        });
+        
+        function getColor(r) { if (r > 15) return '#C8E6C9'; if (r > 10) return '#FFF9C4'; return '#FFCDD2'; }
+        
+        fetch('/api/region-stats').then(r => r.json()).then(data => {
+            const stats = data.stats;
+            if (Object.keys(stats).length > 0) {
+                const html = Object.entries(stats).sort((a, b) => b[1] - a[1]).map(([region, rendement]) => `
+                    <div class="col-md-3 mb-3"><div class="p-3 rounded text-center region-card" style="background: ${getColor(rendement)}"><strong>${region}</strong><br><span class="fs-5">${rendement} t/ha</span></div></div>
+                `).join('');
+                document.getElementById('region-stats').innerHTML = html;
+            }
+        });
+        
+        fetch('/api/trend').then(r => r.json()).then(data => {
+            if (data.dates.length > 0) {
+                new Chart(document.getElementById('trendChart'), {
+                    type: 'line', data: { labels: data.dates, datasets: [{ label: 'Rendement moyen (t/ha)', data: data.rendements, borderColor: '#2E7D32', backgroundColor: 'rgba(46, 125, 50, 0.1)', tension: 0.3, fill: true }] },
+                    options: { responsive: true, plugins: { legend: { display: true } } }
+                });
+            }
+        });
+        
+        function checkAlerts() {
+            fetch('/api/alerts').then(r => r.json()).then(data => {
+                if (data.alerts.length > 0) {
+                    document.getElementById('alert-container').innerHTML = data.alerts.map(a => `<div class="alert alert-warning alert-dismissible fade show">${a}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`).join('');
+                }
+            });
+        }
+        checkAlerts(); setInterval(checkAlerts, 30000);
+    </script>
+    {% endif %}
+    
+    <script>
+        window.addEventListener('load', function() {
+            setTimeout(function() {
+                document.getElementById('page-loader').style.opacity = '0';
+                setTimeout(function() { document.getElementById('page-loader').style.display = 'none'; }, 500);
+            }, 500);
+        });
+    </script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modifier une parcelle - AgriVision</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        body { background: #F1F8E9; font-family: 'Segoe UI', sans-serif; padding: 30px 0; }
+        .card { border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); border: none; }
+        .card-header { background: linear-gradient(135deg, #1B5E20 0%, #2E7D32 100%); color: white; border-radius: 15px 15px 0 0 !important; }
+        .form-label { font-weight: 600; color: #1B5E20; }
+    </style>
+</head>
+<body>
+    <div class="container" style="max-width: 900px;">
+        <div class="card">
+            <div class="card-header p-4">
+                <h3 class="mb-0"><i class="bi bi-pencil-square me-2"></i>Modifier la parcelle #{{ entry.id }}</h3>
+            </div>
+            <div class="card-body p-4">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }}">{{ message }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Région</label>
+                            <select name="region" class="form-select">
+                                {% for r in regions %}
+                                <option value="{{ r }}" {% if entry.region == r %}selected{% endif %}>{{ r }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Culture</label>
+                            <select name="type_culture" class="form-select" required>
+                                {% for c in cultures %}
+                                <option value="{{ c }}" {% if entry.type_culture == c %}selected{% endif %}>{{ c }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Surface (ha)</label>
+                            <input type="number" step="0.1" name="surface_ha" class="form-control" value="{{ entry.surface_ha }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Pluviométrie (mm)</label>
+                            <input type="number" step="0.1" name="pluviometrie_mm" class="form-control" value="{{ entry.pluviometrie_mm }}" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Engrais (kg/ha)</label>
+                            <input type="number" step="0.1" name="engrais_kg" class="form-control" value="{{ entry.engrais_kg }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Rendement (t/ha)</label>
+                            <input type="number" step="0.01" name="rendement_tonnes" class="form-control" value="{{ entry.rendement_tonnes }}" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Prix de vente (FCFA/kg)</label>
+                            <input type="number" step="1" min="0" name="prix_vente_fcfa" class="form-control" value="{{ entry.prix_vente_fcfa or 0 }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Date</label>
+                            <input type="text" class="form-control" value="{{ entry.date }}" disabled>
+                            <small class="text-muted">La date d'origine est conservée.</small>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-success"><i class="bi bi-save me-1"></i>Enregistrer les modifications</button>
+                        <a href="/data" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

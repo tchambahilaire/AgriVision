@@ -1,0 +1,25 @@
+[project]
+name = "agrivision"
+version = "1.0.0"
+description = "Plateforme professionnelle de pilotage et d'analyse des rendements agricoles"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = [
+  "ignore::DeprecationWarning:matplotlib.*",
+  "ignore::DeprecationWarning:sklearn.*",
+  "ignore::DeprecationWarning:scipy.*",
+  "ignore::DeprecationWarning:pyparsing.*",
+]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]

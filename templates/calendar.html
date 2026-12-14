@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📅 Calendrier Cultural - AgriVision</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='images/logo.jpg') }}">
+    <style>
+        body { background: #F1F8E9; font-family: 'Segoe UI', sans-serif; padding-bottom: 30px; }
+        .navbar-custom { background: linear-gradient(135deg, #1B5E20 0%, #2E7D32 100%); color: white; padding: 15px 0; margin-bottom: 30px; }
+        .navbar-logo { width: 45px; height: 45px; border-radius: 50%; object-fit: cover; border: 2px solid #FF8F00; margin-right: 12px; }
+        .card { border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); border: none; }
+        .list-group-item.active { background:#2E7D32; border-color:#2E7D32; }
+        .info-label { font-weight: 600; color:#1B5E20; width: 220px; }
+    </style>
+</head>
+<body>
+    <div class="navbar-custom">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center">
+                    <img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="Logo" class="navbar-logo">
+                    <h1 class="mb-0"><i class="bi bi-calendar3 me-2"></i>Calendrier Cultural</h1>
+                </div>
+                <div>
+                    <a href="/" class="btn btn-outline-light me-2"><i class="bi bi-plus-circle"></i> Ajouter</a>
+                    <a href="/conseils" class="btn btn-outline-light me-2"><i class="bi bi-lightbulb"></i> Conseils</a>
+                    <a href="/dashboard" class="btn btn-outline-light"><i class="bi bi-bar-chart"></i> Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-calendar-check me-2"></i>Planifiez vos semis et récoltes</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Sélectionnez une culture pour voir les périodes clés et les bonnes pratiques. Adaptez toujours selon votre zone (pluviométrie locale, type de sol).</p>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <h5 class="mb-3">Cultures</h5>
+                        <div class="list-group">
+                            {% for culture, data in calendar.items() %}
+                            <a href="?culture={{ culture }}" class="list-group-item list-group-item-action {% if selected == culture %}active{% endif %}">
+                                <i class="bi bi-flower2 me-2"></i>{{ culture }}
+                            </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        {% if info %}
+                        <h4 class="text-success mb-3"><i class="bi bi-leaf me-2"></i>{{ selected }}</h4>
+                        <div class="table-responsive">
+                            <table class="table table-bordered align-middle">
+                                <tr><td class="info-label">🌱 Période de semis</td><td>{{ info.semis }}</td></tr>
+                                <tr><td class="info-label">🌾 Période de récolte</td><td>{{ info.recolte }}</td></tr>
+                                <tr><td class="info-label">⏱️ Cycle</td><td>{{ info.cycle }}</td></tr>
+                                <tr><td class="info-label">🌧️ Pluie optimale</td><td>{{ info.pluie_optimale }}</td></tr>
+                                <tr><td class="info-label">🧪 Engrais recommandé</td><td>{{ info.engrais }}</td></tr>
+                                <tr><td class="info-label">📏 Espacement</td><td>{{ info.espacement }}</td></tr>
+                                <tr><td class="info-label">🎯 Rendement cible</td><td>{{ info.rendement_cible }}</td></tr>
+                                <tr><td class="info-label">💧 Irrigation</td><td>{{ info.irrigation }}</td></tr>
+                                <tr><td class="info-label">🐛 Maladies/ravageurs</td><td>{{ info.maladies }}</td></tr>
+                            </table>
+                        </div>
+                        <div class="alert alert-warning">
+                            <h6 class="mb-2"><i class="bi bi-check2-circle me-1"></i>Conseils pratiques</h6>
+                            <ul class="mb-0">
+                                {% for c in info.conseils %}
+                                <li>{{ c }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <a href="/conseils?culture={{ selected }}" class="btn btn-success"><i class="bi bi-lightbulb me-1"></i>Voir la fiche conseils complète</a>
+                        {% else %}
+                        <div class="text-center text-muted py-5">
+                            <i class="bi bi-arrow-left-circle" style="font-size:2rem;"></i>
+                            <p class="mt-3 mb-0">Sélectionnez une culture à gauche pour afficher le calendrier et les recommandations.</p>
+                        </div>
+                        <div class="row mt-3">
+                            {% for culture, data in calendar.items() %}
+                            <div class="col-md-6 mb-2">
+                                <div class="p-3 border rounded bg-light">
+                                    <strong>{{ culture }}</strong><br>
+                                    <small class="text-muted">Semis: {{ data.semis }} | Récolte: {{ data.recolte }}</small>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
